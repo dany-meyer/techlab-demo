@@ -1,0 +1,18 @@
+services:
+  techlab-demo:
+    build: .
+    image: techlab-demo:latest
+    container_name: techlab-demo
+    restart: unless-stopped
+    environment:
+      - PROJECT_NAME=techlab-demo
+      - PORT=3000
+    # Nur intern erreichbar – nginx routet von außen
+    expose:
+      - "3000"
+    networks:
+      - techlab-net
+
+networks:
+  techlab-net:
+    external: true   # bestehendes Netz deiner nginx-Instanz

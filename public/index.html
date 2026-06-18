@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>TechLab Demo</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #0f1117;
+      color: #e2e8f0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2.5rem;
+    }
+
+    header .badge {
+      display: inline-block;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 999px;
+      padding: 0.25rem 0.85rem;
+      font-size: 0.75rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #38bdf8;
+      margin-bottom: 1rem;
+    }
+
+    h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    h1 span { color: #38bdf8; }
+
+    .subtitle {
+      margin-top: 0.5rem;
+      color: #64748b;
+      font-size: 0.9rem;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+      width: 100%;
+      max-width: 860px;
+    }
+
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 1.25rem 1.5rem;
+      transition: border-color 0.2s;
+    }
+
+    .card:hover { border-color: #38bdf8; }
+
+    .card .label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #64748b;
+      margin-bottom: 0.4rem;
+    }
+
+    .card .value {
+      font-size: 1.35rem;
+      font-weight: 600;
+      color: #f1f5f9;
+      word-break: break-all;
+    }
+
+    .card .value.ok  { color: #4ade80; }
+    .card .value.dim { color: #94a3b8; font-size: 1rem; }
+
+    .status-dot {
+      display: inline-block;
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: #4ade80;
+      box-shadow: 0 0 6px #4ade80;
+      margin-right: 6px;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.4; }
+    }
+
+    footer {
+      margin-top: 2.5rem;
+      font-size: 0.75rem;
+      color: #334155;
+      text-align: center;
+    }
+
+    .refresh-bar {
+      margin-top: 1.5rem;
+      width: 100%;
+      max-width: 860px;
+      text-align: right;
+      font-size: 0.75rem;
+      color: #475569;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="badge">TechLab · HNU Neu-Ulm</div>
+  <h1>Tech<span>Lab</span> Demo</h1>
+  <p class="subtitle">Live-Status des laufenden Containers</p>
+</header>
+
+<div class="grid" id="grid">
+  <!-- Cards werden per JS befüllt -->
+</div>
+
+<div class="refresh-bar" id="refresh-bar">Lade …</div>
+
+<footer>
+  Prof. Dr.-Ing. Dany Meyer · Leitung TechLab · Hochschule Neu-Ulm
+</footer>
+
+<script>
+  async function load() {
+    try {
+      const r = await fetch('/api/status');
+      const d = await r.json();
+
+      const memPct = Math.round((d.memoryUsedMB / d.memoryTotalMB) * 100);
+
+      const cards = [
+        { label: 'Status',        value: `<span class="status-dot"></span>${d.status}`, cls: 'ok' },
+        { label: 'Projekt',       value: d.project },
+        { label: 'Uptime',        value: d.uptime,        cls: 'dim' },
+        { label: 'Hostname',      value: d.hostname,      cls: 'dim' },
+        { label: 'Node.js',       value: d.nodeVersion,   cls: 'dim' },
+        { label: 'Plattform',     value: d.platform,      cls: 'dim' },
+        { label: 'RAM (Prozess)', value: `${d.memoryUsedMB} MB`, cls: '' },
+        { label: 'Letzte Abfrage',value: new Date(d.timestamp).toLocaleTimeString('de-DE'), cls: 'dim' },
+      ];
+
+      document.getElementById('grid').innerHTML = cards.map(c => `
+        <div class="card">
+          <div class="label">${c.label}</div>
+          <div class="value ${c.cls || ''}">${c.value}</div>
+        </div>
+      `).join('');
+
+      document.getElementById('refresh-bar').textContent =
+        `Auto-Refresh in 10 s · ${new Date().toLocaleTimeString('de-DE')}`;
+    } catch (e) {
+      document.getElementById('refresh-bar').textContent = 'Fehler beim Laden der Daten.';
+    }
+  }
+
+  load();
+  setInterval(load, 10_000);
+</script>
+</body>
+</html>
